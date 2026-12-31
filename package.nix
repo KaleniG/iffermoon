@@ -11,6 +11,7 @@
 , gnugrep
 , gnused
 , libx11
+, libxrandr
 , libnotify
 , p7zip
 , util-linux
@@ -37,15 +38,16 @@ stdenv.mkDerivation {
 
   src = lib.fileset.toSource {
     root = ./.;
-    fileset = lib.fileset.unions [ ./iffermoon ./icon.png ./bars.c ];
+    fileset = lib.fileset.unions [ ./iffermoon ./icon.png ./bars.c ./cover.c ];
   };
 
   nativeBuildInputs = [ makeWrapper copyDesktopItems ];
-  buildInputs = [ libx11 ];
+  buildInputs = [ libx11 libxrandr ];
   dontConfigure = true;
   buildPhase = ''
     runHook preBuild
     $CC -O2 -Wall -Wextra -o bars bars.c -lX11
+    $CC -O2 -Wall -Wextra -o cover cover.c -lX11 -lXrandr
     runHook postBuild
   '';
 
@@ -66,11 +68,12 @@ stdenv.mkDerivation {
     install -Dm755 iffermoon $out/bin/iffermoon
     install -Dm644 icon.png $out/share/icons/hicolor/256x256/apps/iffermoon.png
     install -Dm755 bars $out/libexec/iffermoon/bars
+    install -Dm755 cover $out/libexec/iffermoon/cover
     runHook postInstall
   '';
 
   postFixup = ''
-    wrapProgram $out/bin/iffermoon ${lib.escapeShellArgs wrapperArgs} --set IFFERMOON_BARS $out/libexec/iffermoon/bars
+    wrapProgram $out/bin/iffermoon ${lib.escapeShellArgs wrapperArgs} --set IFFERMOON_BARS $out/libexec/iffermoon/bars --set IFFERMOON_COVER $out/libexec/iffermoon/cover
   '';
 
   meta = {
