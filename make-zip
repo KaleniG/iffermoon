@@ -32,6 +32,7 @@ cp README.md LICENSE iffermoon icon.png package.nix flake.nix flake.lock make-zi
 cp nix/module.nix "$work/zip/nix/"
 cp bars.c "$work/zip/"
 cp cover.c "$work/zip/"
+cp -r mouse "$work/zip/"
 mkdir -p "$to"
 rm -f "$to/$title.zip"
 (cd "$work/zip" && zip -qr9 "$to/$title.zip" .)

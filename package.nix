@@ -16,12 +16,24 @@
 , p7zip
 , util-linux
 , xdotool
+, pkgsCross
   # Where the game is kept, e.g. "$HOME/Games/Iffermoon".
   # null: ~/.local/share/iffermoon
 , gameFolder ? null
 }:
 
 let
+  # Two small Windows programs that are loaded with the game, see the folder mouse
+  helper = (pkgsCross.mingw-msvcrt-i686 or pkgsCross.mingw32).stdenv.mkDerivation {
+    name = "iffermoon-helper";
+    src = ./mouse;
+    buildPhase = ''
+      $CC -O2 -Wall -Wextra -static -o start.exe start.c
+      $CC -O2 -Wall -Wextra -static -shared -o mouse.dll mouse.c
+    '';
+    installPhase = "install -Dm644 -t $out start.exe mouse.dll";
+  };
+
   wrapperArgs = [
     "--set" "IFFERMOON_PACKAGED" "1"
     "--prefix" "PATH" ":" (lib.makeBinPath [
@@ -38,7 +50,7 @@ stdenv.mkDerivation {
 
   src = lib.fileset.toSource {
     root = ./.;
-    fileset = lib.fileset.unions [ ./iffermoon ./icon.png ./bars.c ./cover.c ];
+    fileset = lib.fileset.unions [ ./iffermoon ./icon.png ./bars.c ./cover.c ./mouse ];
   };
 
   nativeBuildInputs = [ makeWrapper copyDesktopItems ];
@@ -73,7 +85,7 @@ stdenv.mkDerivation {
   '';
 
   postFixup = ''
-    wrapProgram $out/bin/iffermoon ${lib.escapeShellArgs wrapperArgs} --set IFFERMOON_BARS $out/libexec/iffermoon/bars --set IFFERMOON_COVER $out/libexec/iffermoon/cover
+    wrapProgram $out/bin/iffermoon ${lib.escapeShellArgs wrapperArgs} --set IFFERMOON_BARS $out/libexec/iffermoon/bars --set IFFERMOON_COVER $out/libexec/iffermoon/cover --set IFFERMOON_HELPER ${helper}
   '';
 
   meta = {
